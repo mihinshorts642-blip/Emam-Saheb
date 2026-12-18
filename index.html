@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#10b981">
+  <link rel="manifest" href="manifest.json">
+  <title>আমার ইমাম - নামাজ অ্যাপ</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; }
+    body { background: #0b1f1a; color: #f0fdf4; min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 20px; }
+    .container { width: 100%; max-width: 420px; text-align: center; }
+    h1 { font-size: 24px; color: #34d399; margin-bottom: 6px; }
+    p.sub { font-size: 13px; color: #a7f3d0; margin-bottom: 24px; }
+    .waqt-grid { display: grid; gap: 12px; }
+    .waqt-btn {
+      background: #134e4a; border: 1px solid #2dd4bf; color: #fff;
+      padding: 16px; border-radius: 14px; font-size: 18px; font-weight: bold;
+      cursor: pointer; display: flex; justify-content: space-between; align-items: center;
+    }
+    .waqt-btn:active { background: #0f766e; }
+    .waqt-btn span { font-size: 13px; font-weight: normal; color: #99f6e4; }
+    #player-screen { display: none; background: #112e27; border: 1px solid #10b981; border-radius: 18px; padding: 24px 16px; margin-top: 10px; }
+    .badge { display: inline-block; background: #065f46; color: #6ee7b7; padding: 5px 12px; border-radius: 20px; font-size: 13px; margin-bottom: 14px; }
+    #stage-title { font-size: 20px; font-weight: bold; margin-bottom: 12px; color: #34d399; }
+    #arabic-text { font-size: 26px; line-height: 1.6; margin: 14px 0; color: #ffffff; direction: rtl; }
+    #bangla-text { font-size: 15px; line-height: 1.5; color: #d1fae5; margin-bottom: 20px; }
+    .controls { display: flex; justify-content: center; gap: 12px; margin-top: 16px; }
+    .ctrl-btn {
+      background: #10b981; color: #052e16; border: none; padding: 12px 18px;
+      border-radius: 10px; font-weight: bold; font-size: 15px; cursor: pointer;
+    }
+    .ctrl-btn.sec { background: #1f2937; color: #f3f4f6; }
+    .back-btn { margin-top: 20px; background: transparent; border: none; color: #a7f3d0; font-size: 14px; text-decoration: underline; cursor: pointer; }
+    .note { margin-top: 14px; font-size: 12px; color: #6ee7b7; opacity: 0.85; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🕌 আমার ইমাম</h1>
+    <p class="sub">হেডফোন লাগিয়ে ওয়াক্ত সিলেক্ট করুন</p>
+
+    <div id="home-screen" class="waqt-grid">
+      <button class="waqt-btn" onclick="startPrayer('fajr')">ফজর (ফরজ) <span>২ রাকাত</span></button>
+      <button class="waqt-btn" onclick="startPrayer('dhuhr')">জোহর (ফরজ) <span>৪ রাকাত</span></button>
+      <button class="waqt-btn" onclick="startPrayer('asr')">আসর (ফরজ) <span>৪ রাকাত</span></button>
+      <button class="waqt-btn" onclick="startPrayer('maghrib')">মাগরিব (ফরজ) <span>৩ রাকাত</span></button>
+      <button class="waqt-btn" onclick="startPrayer('isha')">ইশা (ফরজ) <span>৪ রাকাত</span></button>
+    </div>
+
+    <div id="player-screen">
+      <div class="badge" id="rakaat-badge">ফজর • রাকাত ১</div>
+      <div id="stage-title">তাকবিরে তাহরিমা</div>
+      <div id="arabic-text">اللَّهُ أَكْبَرُ</div>
+      <div id="bangla-text">আল্লাহু আকবার</div>
+
+      <audio id="audio-player" playsinline></audio>
+
+      <div class="controls">
+        <button class="ctrl-btn sec" onclick="prevStep()">আগের ধাপ</button>
+        <button class="ctrl-btn" id="play-pause-btn" onclick="togglePlay()">⏸ পজ</button>
+        <button class="ctrl-btn sec" onclick="nextStep()">পরের ধাপ</button>
+      </div>
+      <p class="note" id="status-note">অডিও ফাইল না থাকলে টাইমার অনুযায়ী পরের ধাপে যাবে।</p>
+      <button class="back-btn" onclick="goHome()">← ওয়াক্ত পরিবর্তন করুন</button>
+    </div>
+  </div>
+
+  <script>
+    const stepLibrary = {
+      takbir: { title: "তাকবির", ar: "اللَّهُ أَكْبَرُ", bn: "আল্লাহু আকবার", audio: "audio/takbir.mp3", sec: 3 },
+      sana: { title: "সানা", ar: "سُبْحَانَكَ اللَّهُمَّ وَبِحَمْدِكَ...", bn: "সুবহানাকা আল্লাহুম্মা ওয়া বিহামদিকা...", audio: "audio/sana.mp3", sec: 8 },
+      fatiha: { title: "সূরা ফাতিহা", ar: "الْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ...", bn: "আলহামদুলিল্লাহি রাব্বিল আলামিন...", audio: "audio/fatiha.mp3", sec: 20 },
+      surah1: { title: "সূরা ইখলাস", ar: "قُلْ هُوَ اللَّهُ أَحَدٌ...", bn: "কুল হুয়াল্লাহু আহাদ...", audio: "audio/surah_ikhlas.mp3", sec: 10 },
+      surah2: { title: "সূরা কাউসার", ar: "إِنَّا أَعْطَيْنَاكَ الْكَوْثَرَ...", bn: "ইন্না আ'তাইনাকাল কাওসার...", audio: "audio/surah_kauthar.mp3", sec: 8 },
+      ruku: { title: "রুকুর তাসবিহ (৩ বার)", ar: "سُبْحَانَ رَبِّيَ الْعَظِيمِ", bn: "সুবহানা রাব্বিয়াল আযিম (৩ বার)", audio: "audio/ruku_tasbih.mp3", sec: 8 },
+      qawma: { title: "রুকু থেকে ওঠা", ar: "سَمِعَ اللَّهُ لِمَنْ حَمِدَهُ • رَبَّنَا لَكَ الْحَمْدُ", bn: "সামিয়াল্লাহু লিমান হামিদাহ • রব্বানা লাকাল হামদ", audio: "audio/sami_allah.mp3", sec: 6 },
+      sijdah: { title: "সিজদার তাসবিহ (৩ বার)", ar: "سُبْحَانَ رَبِّيَ الأَعْلَى", bn: "সুবহানা রাব্বিয়াল আ'লা (৩ বার)", audio: "audio/sijdah_tasbih.mp3", sec: 8 },
+      jalsa: { title: "দুই সিজদার মাঝে বসা", ar: "رَبِّ اغْفِرْ لِي", bn: "রব্বিগফির লি", audio: "audio/jalsa.mp3", sec: 4 },
+      tashahhud: { title: "তাশাহুদ", ar: "التَّحِيَّاتُ لِلَّهِ وَالصَّلَوَاتُ وَالطَّيِّبَاتُ...", bn: "আত্তাহিয়্যাতু লিল্লাহি ওয়াস সালাওয়াতু ওয়াত তাইয়্যিবাত...", audio: "audio/tashahhud.mp3", sec: 18 },
+      durood: { title: "দরুদ ইব্রাহিম", ar: "اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ...", bn: "আল্লাহুম্মা সাল্লি আলা মুহাম্মাদ...", audio: "audio/durood.mp3", sec: 20 },
+      masura: { title: "দোয়া মাসুরা", ar: "اللَّهُمَّ إِنِّي ظَلَمْتُ نَفْسِي...", bn: "আল্লাহুম্মা ইন্নি জলামতু নাফসি...", audio: "audio/dua_masura.mp3", sec: 15 },
+      salam: { title: "সালাম", ar: "السَّلاَمُ عَلَيْكُمْ وَرَحْمَةُ اللَّهِ", bn: "আসসালামু আলাইকুম ওয়া রাহমাতুল্লাহ (ডানে ও বামে)", audio: "audio/salam.mp3", sec: 6 }
+    };
+
+    function buildRakaat(r, withSurah, isFirst, isFinalSitting, isMiddleSitting) {
+      let arr = [];
+      if (isFirst) {
+        arr.push({ rakaat: r, ...stepLibrary.takbir });
+        arr.push({ rakaat: r, ...stepLibrary.sana });
+      }
+      arr.push({ rakaat: r, ...stepLibrary.fatiha });
+      if (withSurah) {
+        arr.push({ rakaat: r, ...(r % 2 === 1 ? stepLibrary.surah1 : stepLibrary.surah2) });
+      }
+      arr.push({ rakaat: r, ...stepLibrary.takbir });
+      arr.push({ rakaat: r, ...stepLibrary.ruku });
+      arr.push({ rakaat: r, ...stepLibrary.qawma });
+      arr.push({ rakaat: r, ...stepLibrary.takbir });
+      arr.push({ rakaat: r, ...stepLibrary.sijdah });
+      arr.push({ rakaat: r, ...stepLibrary.takbir });
+      arr.push({ rakaat: r, ...stepLibrary.jalsa });
+      arr.push({ rakaat: r, ...stepLibrary.takbir });
+      arr.push({ rakaat: r, ...stepLibrary.sijdah });
+
+      if (isMiddleSitting) {
+        arr.push({ rakaat: r, ...stepLibrary.takbir });
+        arr.push({ rakaat: r, ...stepLibrary.tashahhud });
+        arr.push({ rakaat: r, ...stepLibrary.takbir });
+      } else if (isFinalSitting) {
+        arr.push({ rakaat: r, ...stepLibrary.takbir });
+        arr.push({ rakaat: r, ...stepLibrary.tashahhud });
+        arr.push({ rakaat: r, ...stepLibrary.durood });
+        arr.push({ rakaat: r, ...stepLibrary.masura });
+        arr.push({ rakaat: r, ...stepLibrary.salam });
+      } else {
+        arr.push({ rakaat: r, ...stepLibrary.takbir });
+      }
+      return arr;
+    }
+
+    const prayers = {
+      fajr: { name: "ফজর", steps: [...buildRakaat(1, true, true, false, false), ...buildRakaat(2, true, false, true, false)] },
+      dhuhr: { name: "জোহর", steps: [...buildRakaat(1, true, true, false, false), ...buildRakaat(2, true, false, false, true), ...buildRakaat(3, false, false, false, false), ...buildRakaat(4, false, false, true, false)] },
+      asr: { name: "আসর", steps: [...buildRakaat(1, true, true, false, false), ...buildRakaat(2, true, false, false, true), ...buildRakaat(3, false, false, false, false), ...buildRakaat(4, false, false, true, false)] },
+      maghrib: { name: "মাগরিব", steps: [...buildRakaat(1, true, true, false, false), ...buildRakaat(2, true, false, false, true), ...buildRakaat(3, false, false, true, false)] },
+      isha: { name: "ইশা", steps: [...buildRakaat(1, true, true, false, false), ...buildRakaat(2, true, false, false, true), ...buildRakaat(3, false, false, false, false), ...buildRakaat(4, false, false, true, false)] }
+    };
+
+    let currentPrayer = null;
+    let currentIndex = 0;
+    let isPaused = false;
+    let fallbackTimer = null;
+    const audioEl = document.getElementById('audio-player');
+
+    function startPrayer(waqt) {
+      currentPrayer = prayers[waqt];
+      currentIndex = 0;
+      isPaused = false;
+      document.getElementById('home-screen').style.display = 'none';
+      document.getElementById('player-screen').style.display = 'block';
+      playStep();
+    }
+
+    function playStep() {
+      clearTimeout(fallbackTimer);
+      if (!currentPrayer || currentIndex >= currentPrayer.steps.length) {
+        document.getElementById('stage-title').innerText = "নামাজ সমাপ্ত";
+        document.getElementById('arabic-text').innerText = "تَقَبَّلَ اللَّهُ";
+        document.getElementById('bangla-text').innerText = "আল্লাহ আপনার নামাজ কবুল করুন।";
+        return;
+      }
+      const step = currentPrayer.steps[currentIndex];
+      document.getElementById('rakaat-badge').innerText = `${currentPrayer.name} • রাকাত ${step.rakaat}`;
+      document.getElementById('stage-title').innerText = step.title;
+      document.getElementById('arabic-text').innerText = step.ar;
+      document.getElementById('bangla-text').innerText = step.bn;
+      document.getElementById('play-pause-btn').innerText = "⏸ পজ";
+      isPaused = false;
+
+      audioEl.src = step.audio;
+      audioEl.play().then(() => {
+        document.getElementById('status-note').innerText = "অডিও চলছে (হেডফোন মোড চালু)";
+      }).catch(() => {
+        document.getElementById('status-note').innerText = `অডিও ফাইল পাওয়া যায়নি (${step.sec} সেকেন্ড পর পরের ধাপ)`;
+        fallbackTimer = setTimeout(() => { if (!isPaused) nextStep(); }, step.sec * 1000);
+      });
+    }
+
+    audioEl.onended = () => {
+      if (!isPaused) {
+        setTimeout(nextStep, 800);
+      }
+    };
+
+    function togglePlay() {
+      if (isPaused) {
+        isPaused = false;
+        audioEl.play().catch(() => {});
+        document.getElementById('play-pause-btn').innerText = "⏸ পজ";
+      } else {
+        isPaused = true;
+        audioEl.pause();
+        clearTimeout(fallbackTimer);
+        document.getElementById('play-pause-btn').innerText = "▶ চালু করুন";
+      }
+    }
+
+    function nextStep() {
+      if (currentIndex < currentPrayer.steps.length) {
+        currentIndex++;
+        playStep();
+      }
+    }
+
+    function prevStep() {
+      if (currentIndex > 0) {
+        currentIndex--;
+        playStep();
+      }
+    }
+
+    function goHome() {
+      audioEl.pause();
+      clearTimeout(fallbackTimer);
+      document.getElementById('player-screen').style.display = 'none';
+      document.getElementById('home-screen').style.display = 'grid';
+    }
+  </script>
+</body>
+</html>
