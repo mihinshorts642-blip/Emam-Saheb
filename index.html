@@ -1,0 +1,39 @@
+#player-screen { display: none; background: #112e27; border: 1px solid #10b981; border-radius: 18px; padding: 24px 16px; margin-top: 10px; }
+.badge { display: inline-block; background: #065f46; color: #6ee7b7; padding: 5px 12px; border-radius: 20px; font-size: 13px; margin-bottom: 14px; }
+#stage-title { font-size: 20px; font-weight: bold; margin-bottom: 12px; color: #34d399; }
+#arabic-text { font-size: 26px; line-height: 1.6; margin: 14px 0; color: #ffffff; direction: rtl; }
+#bangla-text { font-size: 15px; line-height: 1.5; color: #d1fae5; margin-bottom: 20px; }
+.controls { display: flex; justify-content: center; gap: 12px; margin-top: 16px; }
+.ctrl-btn {
+  background: #10b981; color: #052e16; border: none; padding: 12px 18px;
+  border-radius: 10px; font-weight: bold; font-size: 15px; cursor: pointer;
+}
+.ctrl-btn.sec { background: #1f2937; color: #f3f4f6; }
+.back-btn { margin-top: 20px; background: transparent; border: none; color: #a7f3d0; font-size: 14px; text-decoration: underline; cursor: pointer; }
+.note { margin-top: 14px; font-size: 12px; color: #6ee7b7; opacity: 0.85; } /styel/had.
+  body;<!-- হোম স্ক্রিন -->
+<div id="home-screen" class="waqt-grid">
+  <button class="waqt-btn" onclick="startPrayer('fajr')">ফজর (ফরজ) <span>২ রাকাত</span></button>
+  <button class="waqt-btn" onclick="startPrayer('dhuhr')">জোহর (ফরজ) <span>৪ রাকাত</span></button>
+  <button class="waqt-btn" onclick="startPrayer('asr')">আসর (ফরজ) <span>৪ রাকাত</span></button>
+  <button class="waqt-btn" onclick="startPrayer('maghrib')">মাগরিব (ফরজ) <span>৩ রাকাত</span></button>
+  <button class="waqt-btn" onclick="startPrayer('isha')">ইশা (ফরজ) <span>৪ রাকাত</span></button>
+</div>
+
+<!-- নামাজ প্লেয়ার স্ক্রিন -->
+<div id="player-screen">
+  <div class="badge" id="rakaat-badge">ফজর • রাকাত ১</div>
+  <div id="stage-title">তাকবিরে তাহরিমা</div>
+  <div id="arabic-text">اللَّهُ أَكْبَرُ</div>
+  <div id="bangla-text">আল্লাহু আকবার</div>
+
+  <audio id="audio-player" playsinline></audio>
+
+  <div class="controls">
+    <button class="ctrl-btn sec" onclick="prevStep()">আগের ধাপ</button>
+    <button class="ctrl-btn" id="play-pause-btn" onclick="togglePlay()">⏸ পজ</button>
+    <button class="ctrl-btn sec" onclick="nextStep()">পরের ধাপ</button>
+  </div>
+  <p class="note" id="status-note">অডিও ফাইল না থাকলে টাইমার অনুযায়ী পরের ধাপে যাবে।</p>
+  <button class="back-btn" onclick="goHome()">← ওয়াক্ত পরিবর্তন করুন</button>
+</div>/html;
